@@ -1,8 +1,8 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import Login from "./components/Login";
-import Dashboard from "./components/Dashboard";
-import { Toaster } from "react-hot-toast";
+
+const Dashboard = lazy(() => import("./components/Dashboard"));
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("token"));
@@ -18,21 +18,22 @@ function App() {
   }, []);
 
   return (
-    <>
-      <Toaster position="top-right" />
+    <Routes>
+      <Route
+        path="/"
+        element={<Login setToken={setToken} />}
+      />
 
-      <Routes>
-        <Route
-          path="/"
-          element={<Login setToken={setToken} />}
-        />
-
-        <Route
-          path="/dashboard"
-          element={token ? <Dashboard /> : <Navigate to="/" />}
-        />
-      </Routes>
-    </>
+      <Route
+        path="/dashboard"
+        element={token ? (
+          <Suspense fallback={<p role="status" className="p-8">Loading applications…</p>}>
+            <Dashboard />
+          </Suspense>
+        ) : <Navigate to="/" replace />}
+      />
+      <Route path="*" element={<Navigate to={token ? "/dashboard" : "/"} replace />} />
+    </Routes>
   );
 }
 

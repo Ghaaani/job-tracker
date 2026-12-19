@@ -91,4 +91,28 @@ class JobApplicationTest extends TestCase
         $this->deleteJson("/api/jobs/{$job->id}")->assertForbidden();
         $this->assertDatabaseHas('job_applications', ['id' => $job->id]);
     }
+
+    public function test_creation_uses_the_submitted_calendar_day_or_defaults_to_today(): void
+    {
+        $this->actingAs(User::factory()->create(), 'sanctum');
+
+        $this->postJson('/api/jobs', $this->payload(['date_applied' => '2024-02-29']))
+            ->assertOk()->assertJsonPath('date_applied', '2024-02-29');
+        $this->postJson('/api/jobs', $this->payload())
+            ->assertOk()->assertJsonPath('date_applied', today()->toDateString());
+        $this->postJson('/api/jobs', $this->payload(['date_applied' => '2023-02-29']))
+            ->assertUnprocessable()->assertJsonValidationErrors('date_applied');
+    }
+
+    public function test_application_links_are_web_urls_on_creation_and_update(): void
+    {
+        $this->actingAs(User::factory()->create(), 'sanctum');
+        $badLink = $this->payload(['application_link' => 'ftp://example.org/listing', 'date_applied' => '2026-01-12']);
+        $this->postJson('/api/jobs', $badLink)
+            ->assertUnprocessable()->assertJsonValidationErrors('application_link');
+        $job = $this->postJson('/api/jobs', $this->payload(['application_link' => 'https://example.org/listing']))
+            ->assertOk()->json();
+        $this->putJson("/api/jobs/{$job['id']}", $badLink)
+            ->assertUnprocessable()->assertJsonValidationErrors('application_link');
+    }
 }

@@ -1,51 +1,54 @@
 # Job Tracker
 
-A full-stack web app to track job applications: register, log in, then add, edit, move and delete your applications (company, position, status, notes, link).
+Track job applications from the first submission to an offer or rejection. Each account has a personal board with searchable cards, notes, links and charts. Drag a card to another stage or change its status in the edit form.
 
-## Stack
-- **Backend:** Laravel (PHP), Sanctum token auth, MySQL/SQLite — `job-tracker-backend/`
-- **Frontend:** React + Vite, Axios — `job-tracker-frontend/`
+[API and data model](job-tracker-backend/README.md) · [Dashboard and deployment](job-tracker-frontend/README.md) · [Automated checks](.github/workflows/tests.yml)
 
-## API
-| Method | Endpoint | Auth | Purpose |
-|---|---|---|---|
-| POST | `/api/register` | no | Create account |
-| POST | `/api/login` | no | Returns Bearer token |
-| POST | `/api/logout` | yes | Revoke tokens |
-| GET | `/api/jobs` | yes | List your applications |
-| POST | `/api/jobs` | yes | Create an application |
-| PUT | `/api/jobs/{id}` | yes | Update (owner only) |
-| DELETE | `/api/jobs/{id}` | yes | Delete (owner only) |
+## Start locally
 
-Users can only see and modify their own applications.
+Use two terminals from the repository root. The tested setup uses PHP 8.4 with PDO SQLite, Composer 2, Node.js 24 and npm. Commands below assume a fresh checkout. Keep existing environment files and application keys when upgrading.
 
-## Run locally
+**Terminal 1** starts the Laravel 12 API with an empty SQLite database.
 
-Backend:
-```bash
+```sh
 cd job-tracker-backend
+php -r "copy('.env.example', '.env'); touch('database/database.sqlite');"
 composer install
-cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
 php artisan migrate
-php artisan serve
+php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Frontend:
-```bash
+**Terminal 2** starts the React 19 dashboard.
+
+```sh
 cd job-tracker-frontend
-npm install
-# set VITE_API_URL=http://localhost:8000/api in .env
-npm run dev
+npm ci
+npm run dev -- --host 127.0.0.1
 ```
 
-## Tests
-```bash
-cd job-tracker-backend
-php artisan test
-```
-Feature tests cover registration, login/logout, authentication on all `/api/jobs` routes, validation, and per-user data isolation.
+Open the URL printed by Vite, usually [127.0.0.1:5173](http://127.0.0.1:5173). The dashboard uses [the local API](http://127.0.0.1:8000/api/jobs) in development. An unauthenticated JSON request to the jobs endpoint should return 401.
 
-## Roadmap
-Planned evolution into an AI career assistant (job analysis and application-document generation).
+## Try the workflow
+
+1. Choose **Register**, create a test account and wait for the dashboard.
+2. Enter a company and position. Add notes or a posting URL, then choose **Create Job**.
+3. Change the card to **Interview**. Refresh the page and confirm the card, counts and charts reflect the change.
+4. Search by company or position, filter by stage or sort by creation time and company. Filters affect the board. The summary counts and charts cover the whole account.
+5. Sign out when finished. Logout revokes all tokens for that account, including tokens on other devices.
+
+## How the app fits together
+
+The browser submits JSON through [Axios](job-tracker-frontend/src/api.js). Laravel Sanctum authenticates the bearer token. The [jobs controller](job-tracker-backend/app/Http/Controllers/JobApplicationController.php) scopes records to the signed-in user and stores them in the configured database. SQLite needs no separate server, and MySQL is also configurable.
+
+| If you are changing… | Start here | Check with |
+| --- | --- | --- |
+| Registration, sessions or job access | [API routes](job-tracker-backend/routes/api.php) | `php artisan test` in the backend |
+| Status names and calendar dates | [Board helpers](job-tracker-frontend/src/jobs.js) | `npm test` in the frontend |
+| Cards, filters and charts | [Dashboard](job-tracker-frontend/src/components/Dashboard.jsx) | `npm run lint`, `npm run build` and the workflow above |
+
+## Running outside localhost
+
+A production build uses `/api` on the same origin unless you set `VITE_API_URL` **before building**. For a separately hosted API, set the complete HTTPS URL ending in `/api`. See [host configuration](job-tracker-frontend/README.md#hosting) before upgrading an existing deployment. Keep all local environment files and access tokens out of source control.
+
+Future work includes job-description analysis and generating application documents. The current app tracks applications and does not submit them to employers.

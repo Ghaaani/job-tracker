@@ -20,11 +20,12 @@ class JobApplicationController extends Controller
             'position' => 'required|string|max:255',
             'status' => 'required|string|max:50',
             'notes' => 'nullable|string',
-            'application_link' => 'nullable|url',
+            'date_applied' => 'sometimes|date_format:Y-m-d',
+            'application_link' => 'nullable|url:http,https',
         ]);
 
         $data['user_id'] = Auth::id();
-        $data['date_applied'] = now();
+        $data['date_applied'] ??= today()->toDateString();
 
         $job = JobApplication::create($data);
 
@@ -47,7 +48,7 @@ class JobApplicationController extends Controller
             'status' => 'required|string|max:50',
             'notes' => 'nullable|string',
             'date_applied' => 'required|date',
-            'application_link' => 'nullable|url',
+            'application_link' => 'nullable|url:http,https',
         ]);
 
         $job->update($data);

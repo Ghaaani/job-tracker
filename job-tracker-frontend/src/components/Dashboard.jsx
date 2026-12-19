@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import API from "../api";
+import { boardStatuses, displayDate, localDate, normalizeJob } from "../jobs";
 import toast from "react-hot-toast";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+
+async function fetchJobs(signal) {
+  const { data } = await API.get("/jobs", { signal });
+  return data.map(normalizeJob);
+}
 
 function Dashboard() {
   const [jobs, setJobs] = useState([]);
@@ -18,22 +24,26 @@ function Dashboard() {
   const [editNotes, setEditNotes] = useState("");
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterStatus, setFilterStatus] = useState("All");
+  const [filterStatus, setFilterStatus] = useState("");
   const [sortBy, setSortBy] = useState("newest");
 
   const [applicationLink, setApplicationLink] = useState("");
 
   const [editApplicationLink, setEditApplicationLink] = useState("");
 
-  const getJobs = async () => {
-    try {
-      const res = await API.get("/jobs");
-      setJobs(res.data);
-    } catch (err) {
-      console.log(err);
-      toast.error("Failed to load jobs");
-    }
-  };
+  const getJobs = () => fetchJobs()
+    .then(setJobs)
+    .catch(() => toast.error("Failed to load jobs"));
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchJobs(controller.signal)
+      .then(setJobs)
+      .catch(() => {
+        if (!controller.signal.aborted) toast.error("Failed to load jobs");
+      });
+    return () => controller.abort();
+  }, []);
 
   const createJob = async () => {
     try {
@@ -48,7 +58,7 @@ function Dashboard() {
         status,
         notes,
         application_link: applicationLink,
-        date_applied: new Date().toISOString().split("T")[0],
+        date_applied: localDate(),
       });
 
       toast.success("Job created successfully");
@@ -58,8 +68,7 @@ function Dashboard() {
       setNotes("");
       getJobs();
       setApplicationLink("");
-    } catch (err) {
-      console.log(err);
+    } catch {
       toast.error("Failed to create job");
     }
   };
@@ -77,7 +86,7 @@ function Dashboard() {
       getJobs();
 
       toast.success("Job deleted successfully");
-    } catch (err) {
+    } catch {
       toast.error("Failed to delete job");
     }
   };
@@ -101,8 +110,7 @@ function Dashboard() {
       toast.success("Job updated successfully");
       setEditingJobId(null);
       getJobs();
-    } catch (err) {
-      console.log(err);
+    } catch {
       toast.error("Failed to update job");
     }
   };
@@ -121,67 +129,37 @@ function Dashboard() {
       await API.post("/logout");
       localStorage.removeItem("token");
       window.location.href = "/";
-    } catch (err) {
-      console.log(err);
+    } catch {
+      toast.error("Could not log out. Check your connection and retry.");
     }
   };
 
   const handleDragEnd = async (result) => {
-  if (!result.destination) return;
+    if (!result.destination || result.destination.droppableId === result.source.droppableId) return;
 
-  const jobId = parseInt(result.draggableId);
-  const newStatus = result.destination.droppableId;
+    const jobId = parseInt(result.draggableId);
+    const newStatus = result.destination.droppableId;
 
-  const jobToUpdate = jobs.find((job) => job.id === jobId);
+    const jobToUpdate = jobs.find((job) => job.id === jobId);
 
-  if (!jobToUpdate) return;
+    if (!jobToUpdate) return;
 
-  try {
-    await API.put(`/jobs/${jobId}`, {
-      company_name: jobToUpdate.company_name,
-      position: jobToUpdate.position,
-      status: newStatus,
-      notes: jobToUpdate.notes,
-      application_link: jobToUpdate.application_link,
-      date_applied: jobToUpdate.date_applied,
-    });
+    try {
+      await API.put(`/jobs/${jobId}`, {
+        company_name: jobToUpdate.company_name,
+        position: jobToUpdate.position,
+        status: newStatus,
+        notes: jobToUpdate.notes,
+        application_link: jobToUpdate.application_link,
+        date_applied: jobToUpdate.date_applied,
+      });
 
-    getJobs();
-    toast.success(`Moved to ${newStatus}`);
-  } catch (err) {
-    console.log(err);
-    toast.error("Failed to move job");
-  }
-};
-
-  const getStatusColor = (jobStatus) => {
-    switch (jobStatus) {
-      case "Applied":
-        return "bg-blue-100 text-blue-700";
-      case "Interview":
-        return "bg-yellow-100 text-yellow-700";
-      case "Offer":
-        return "bg-green-100 text-green-700";
-      case "Rejected":
-        return "bg-red-100 text-red-700";
-      default:
-        return "bg-slate-100 text-slate-700";
+      getJobs();
+      toast.success(`Moved to ${newStatus}`);
+    } catch {
+      toast.error("Failed to move job");
     }
   };
-
-  useEffect(() => {
-    const loadJobs = async () => {
-      try {
-        const res = await API.get("/jobs");
-        setJobs(res.data);
-      } catch (err) {
-        console.log(err);
-        toast.error("Failed to load jobs");
-      }
-    };
-
-    loadJobs();
-  }, []);
 
   const filteredJobs = jobs.filter((job) => {
       const matchesSearch =
@@ -189,7 +167,7 @@ function Dashboard() {
         job.position.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchesStatus =
-        filterStatus === "All" || job.status === filterStatus;
+        filterStatus === "" || job.status === filterStatus;
 
       return matchesSearch && matchesStatus;
     }).sort((a, b) => {
@@ -215,13 +193,11 @@ function Dashboard() {
   const interviewCount = jobs.filter((job) => job.status === "Interview").length;
   const offerCount = jobs.filter((job) => job.status === "Offer").length;
   const rejectedCount = jobs.filter((job) => job.status === "Rejected").length;
-  const statuses = ["Applied", "Interview", "Offer", "Rejected"];
-  const chartData = [
-    { name: "Applied", value: appliedCount },
-    { name: "Interview", value: interviewCount },
-    { name: "Offer", value: offerCount },
-    { name: "Rejected", value: rejectedCount },
-  ];
+  const statuses = boardStatuses(jobs);
+  const chartData = statuses.map((name) => ({
+    name,
+    value: jobs.filter((job) => job.status === name).length,
+  }));
   const COLORS = ["#60a5fa", "#facc15", "#4ade80", "#f87171"];
 
   return (
@@ -273,18 +249,17 @@ function Dashboard() {
             />
 
             <select
+              aria-label="Filter by status"
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               className="border rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="All">All Statuses</option>
-              <option value="Applied">Applied</option>
-              <option value="Interview">Interview</option>
-              <option value="Rejected">Rejected</option>
-              <option value="Offer">Offer</option>
+              <option value="">All Statuses</option>
+              {statuses.map((name) => <option key={name}>{name}</option>)}
             </select>
 
             <select
+              aria-label="Sort applications"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               className="border rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -320,14 +295,12 @@ function Dashboard() {
             />
 
             <select
+              aria-label="Initial status"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className="border rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option>Applied</option>
-              <option>Interview</option>
-              <option>Rejected</option>
-              <option>Offer</option>
+              {statuses.map((name) => <option key={name}>{name}</option>)}
             </select>
 
             <button
@@ -363,7 +336,7 @@ function Dashboard() {
             </h2>
 
             <div className="h-96">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 384 }}>
                 <PieChart>
                   <Pie
                     data={chartData}
@@ -393,7 +366,7 @@ function Dashboard() {
     </h2>
 
     <div className="h-96">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 384 }}>
         <BarChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="name" />
@@ -441,6 +414,7 @@ function Dashboard() {
                                 {editingJobId === job.id ? (
                                   <>
                                     <input
+                                      aria-label="Company"
                                       value={editCompany}
                                       onChange={(e) =>
                                         setEditCompany(e.target.value)
@@ -449,6 +423,7 @@ function Dashboard() {
                                     />
 
                                     <input
+                                      aria-label="Position"
                                       value={editPosition}
                                       onChange={(e) =>
                                         setEditPosition(e.target.value)
@@ -456,7 +431,17 @@ function Dashboard() {
                                       className="border rounded-lg px-4 py-2 w-full mb-3"
                                     />
 
+                                    <select
+                                      aria-label="Application status"
+                                      value={editStatus}
+                                      onChange={(e) => setEditStatus(e.target.value)}
+                                      className="border rounded-lg px-4 py-2 w-full mb-3"
+                                    >
+                                      {statuses.map((name) => <option key={name}>{name}</option>)}
+                                    </select>
+
                                     <textarea
+                                      aria-label="Notes"
                                       value={editNotes}
                                       onChange={(e) =>
                                         setEditNotes(e.target.value)
@@ -467,6 +452,7 @@ function Dashboard() {
 
                                     <input
                                       type="url"
+                                      aria-label="Application link"
                                       value={editApplicationLink}
                                       onChange={(e) =>
                                         setEditApplicationLink(e.target.value)
@@ -504,9 +490,7 @@ function Dashboard() {
 
                                     <p className="text-xs text-slate-400 mt-2">
                                       Applied on{" "}
-                                      {new Date(
-                                        job.date_applied
-                                      ).toLocaleDateString()}
+                                      {displayDate(job.date_applied)}
                                     </p>
 
                                     {job.notes && (
@@ -515,7 +499,7 @@ function Dashboard() {
                                       </p>
                                     )}
 
-                                    {job.application_link && (
+                                    {/^https?:\/\//i.test(job.application_link) && (
                                       <a
                                         href={job.application_link}
                                         target="_blank"

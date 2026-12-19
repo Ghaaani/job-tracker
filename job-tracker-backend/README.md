@@ -1,59 +1,42 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Job Tracker API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[Start both services](../README.md#start-locally) · [Routes](routes/api.php) · [Authentication](app/Http/Controllers/AuthController.php) · [Applications](app/Http/Controllers/JobApplicationController.php)
 
-## About Laravel
+Send JSON with `Accept: application/json` and `Content-Type: application/json`. All paths below include the Laravel API prefix. After login, send the returned token in `Authorization: Bearer <token>` on authenticated requests.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Method and route | Input | Success |
+| --- | --- | --- |
+| `POST /api/register` | Name, unique email and password (minimum six characters) | 201 and a user. Log in separately to obtain a token. |
+| `POST /api/login` | Email and password | 200 with `user`, `token` and `token_type` |
+| `GET /api/test` | Bearer token | Current user |
+| `GET /api/jobs` | Bearer token | Current user's records, newest first |
+| `POST /api/jobs` | Bearer token and application fields | 200 and the new record |
+| `PUT /api/jobs/{id}` | Bearer token and required fields including the application date | 200 and the updated record |
+| `DELETE /api/jobs/{id}` | Bearer token | 200 and a deletion message |
+| `POST /api/logout` | Bearer token | 200 after revoking every token belonging to that user |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Application payload
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```json
+{
+  "company_name": "Example Studio",
+  "position": "Frontend developer",
+  "status": "Interview",
+  "date_applied": "2026-06-03",
+  "notes": "Prepare a short portfolio walkthrough.",
+  "application_link": "https://example.org/jobs/42"
+}
+```
 
-## Learning Laravel
+Company and position are required strings up to 255 characters each. Status is a required string up to 50 characters. Use Applied, Interview, Offer or Rejected to appear in the standard summaries. The board accepts custom stages too. Notes and the HTTP or HTTPS URL are optional and nullable. The server supplies `user_id`. On creation, send a calendar day in `YYYY-MM-DD` format or omit it to use the server's current date. Preserve it on updates.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Failures and tests
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+A missing or invalid token returns 401. Updates and deletions return 403 for another user's application and 404 for an absent ID. Validation returns 422 with an `errors` object keyed by field.
 
-## Laravel Sponsors
+```sh
+php artisan route:list --path=api
+php artisan test
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+[Feature tests](tests/Feature/) exercise account creation, token revocation, per-user isolation, validation and application dates. [PHPUnit](phpunit.xml) uses an in-memory SQLite database. Run tests in a development environment without externally forced database credentials. If changing database drivers, update the local `.env`, run `php artisan config:clear` and migrate the intended database.
