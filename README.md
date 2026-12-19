@@ -2,7 +2,9 @@
 
 Track job applications from the first submission to an offer or rejection. Each account has a personal board with searchable cards, notes, links and charts. Drag a card to another stage or change its status in the edit form.
 
-[API and data model](job-tracker-backend/README.md) · [Dashboard and deployment](job-tracker-frontend/README.md) · [Automated checks](.github/workflows/tests.yml)
+[How to use the board](docs/CONTEXT.md) · [API and data model](job-tracker-backend/README.md) · [Dashboard and deployment](job-tracker-frontend/README.md) · [Automated checks](.github/workflows/tests.yml)
+
+![Dashboard with four fictional applications grouped by stage](docs/dashboard.jpg)
 
 ## Start locally
 
@@ -33,8 +35,8 @@ Open the URL printed by Vite, usually [127.0.0.1:5173](http://127.0.0.1:5173). T
 
 1. Choose **Register**, create a test account and wait for the dashboard.
 2. Enter a company and position. Add notes or a posting URL, then choose **Create Job**.
-3. Change the card to **Interview**. Refresh the page and confirm the card, counts and charts reflect the change.
-4. Search by company or position, filter by stage or sort by creation time and company. Filters affect the board. The summary counts and charts cover the whole account.
+3. Switch to **List**. Edit the application date and change the stage to **Interview**. Save, then expand **Application analytics**. Refresh the page and confirm the card, counts and charts reflect the change.
+4. Search by company or position, filter by stage or sort by creation time and company. Filters affect both **Board** and **List**. Click a stage total for a shortcut. The summary counts and charts cover the whole account.
 5. Sign out when finished. Logout revokes all tokens for that account, including tokens on other devices.
 
 ## How the app fits together
