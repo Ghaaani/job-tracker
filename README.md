@@ -2,6 +2,8 @@
 
 Track job applications from the first submission to an offer or rejection. Each account has a personal board with searchable cards, notes, links and charts. Drag a card to another stage or change its status in the edit form.
 
+**Built with** Laravel 12 and Sanctum for the API, React 19, Vite, Tailwind CSS and Recharts for the dashboard, and SQLite or MySQL for storage. Backend and frontend tests run on every push.
+
 [How to use the board](docs/CONTEXT.md) · [API and data model](job-tracker-backend/README.md) · [Dashboard and deployment](job-tracker-frontend/README.md) · [Automated checks](.github/workflows/tests.yml)
 
 ![Dashboard with four fictional applications grouped by stage](docs/dashboard.jpg)
@@ -54,3 +56,7 @@ The browser submits JSON through [Axios](job-tracker-frontend/src/api.js). Larav
 A production build uses `/api` on the same origin unless you set `VITE_API_URL` **before building**. For a separately hosted API, set the complete HTTPS URL ending in `/api`. See [host configuration](job-tracker-frontend/README.md#hosting) before upgrading an existing deployment. Keep all local environment files and access tokens out of source control.
 
 Future work includes job-description analysis and generating application documents. The current app tracks applications and does not submit them to employers.
+
+## License
+
+Released under the [MIT License](LICENSE).
