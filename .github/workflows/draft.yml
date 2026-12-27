@@ -1,0 +1,50 @@
+name: Draft check
+on:
+  push:
+    branches: ['improve/stabilize-tracker']
+permissions:
+  contents: read
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3, xml, curl, zip
+          coverage: none
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: job-tracker-frontend/package-lock.json
+      - name: Checks
+        shell: bash
+        run: |
+          set +e
+          mkdir -p out
+          cd job-tracker-backend
+          cp .env.example .env
+          composer install --prefer-dist --no-interaction --no-progress > ../out/composer.txt 2>&1
+          php artisan key:generate
+          vendor/bin/pint > ../out/pint.txt 2>&1
+          git diff -- . ':!composer.lock' > ../out/pint.patch
+          php artisan route:list --path=api > ../out/routes.txt 2>&1
+          php artisan test > ../out/phpunit.txt 2>&1
+          php artisan optimize > ../out/optimize.txt 2>&1; php artisan optimize:clear > /dev/null
+          cp vendor/laravel/framework/src/Illuminate/Auth/SessionGuard.php ../out/ 2>/dev/null
+          cd ../job-tracker-frontend
+          npm ci > ../out/npm.txt 2>&1
+          npm run lint > ../out/lint.txt 2>&1
+          npm test > ../out/unit.txt 2>&1
+          npm run build > ../out/build.txt 2>&1
+          npx playwright install --with-deps chromium > ../out/pw.txt 2>&1
+          npm run test:e2e > ../out/e2e.txt 2>&1
+          cp -r test-results ../out/results
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: draft
+          path: out
+          retention-days: 1

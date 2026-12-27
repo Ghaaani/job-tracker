@@ -34,7 +34,8 @@ return [
     |
     */
 
-    'guard' => ['web'],
+    // Bearer tokens only. This API never opens a cookie session.
+    'guard' => [],
 
     /*
     |--------------------------------------------------------------------------
@@ -47,7 +48,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // 30 days unless the environment says otherwise. Older sign-ins are asked to log in again.
+    'expiration' => (int) env('SANCTUM_TOKEN_EXPIRATION', 60 * 24 * 30),
 
     /*
     |--------------------------------------------------------------------------

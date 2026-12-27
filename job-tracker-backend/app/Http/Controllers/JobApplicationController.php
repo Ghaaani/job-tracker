@@ -2,74 +2,50 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\JobApplicationRequest;
 use App\Models\JobApplication;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
+/**
+ * Every query starts from the signed-in user's own applications. Another account's
+ * record therefore answers 404, the same as a record that does not exist.
+ */
 class JobApplicationController extends Controller
 {
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        return Auth::user()->jobApplications()->latest()->get();
+        return response()->json(
+            $request->user()->jobApplications()->latest()->latest('id')->get()
+        );
     }
 
-    public function store(Request $request)
+    public function store(JobApplicationRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'company_name' => 'required|string|max:255',
-            'position' => 'required|string|max:255',
-            'status' => 'required|string|max:50',
-            'notes' => 'nullable|string',
-            'date_applied' => 'sometimes|date_format:Y-m-d',
-            'application_link' => 'nullable|url:http,https',
-        ]);
-
-        $data['user_id'] = Auth::id();
-        $data['date_applied'] ??= today()->toDateString();
-
-        $job = JobApplication::create($data);
+        $job = $request->user()->jobApplications()->create(
+            $request->validated() + ['date_applied' => today()->toDateString()]
+        );
 
         return response()->json($job);
     }
 
-    public function update(Request $request, $id)
+    public function update(JobApplicationRequest $request, string $id): JsonResponse
     {
-        $job = JobApplication::findOrFail($id);
-
-        if ($job->user_id !== Auth::id()) {
-            return response()->json([
-                'message' => 'Unauthorized'
-            ], 403);
-        }
-
-        $data = $request->validate([
-            'company_name' => 'required|string|max:255',
-            'position' => 'required|string|max:255',
-            'status' => 'required|string|max:50',
-            'notes' => 'nullable|string',
-            'date_applied' => 'required|date',
-            'application_link' => 'nullable|url:http,https',
-        ]);
-
-        $job->update($data);
+        $job = $this->ownedBy($request, $id);
+        $job->update($request->validated());
 
         return response()->json($job);
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, string $id): JsonResponse
     {
-        $job = JobApplication::findOrFail($id);
+        $this->ownedBy($request, $id)->delete();
 
-        if ($job->user_id !== Auth::id()) {
-            return response()->json([
-                'message' => 'Unauthorized'
-            ], 403);
-        }
+        return response()->json(['message' => 'Deleted successfully']);
+    }
 
-        $job->delete();
-
-        return response()->json([
-            'message' => 'Deleted successfully'
-        ]);
+    private function ownedBy(Request $request, string $id): JobApplication
+    {
+        return $request->user()->jobApplications()->findOrFail($id);
     }
 }
