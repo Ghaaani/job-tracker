@@ -42,6 +42,12 @@ for (const { name, ...viewport } of screens) {
     // A phone starts on the list, a wider screen on the board.
     await expect(page.getByRole("button", { name: viewport.width < 768 ? "List" : "Board" })).toHaveAttribute("aria-pressed", "true");
 
+    const cutNames = await page
+      .getByRole("group", { name: "Filter by stage" })
+      .locator(".truncate")
+      .evaluateAll((names) => names.filter((name) => name.scrollWidth > name.clientWidth).map((name) => name.textContent));
+    expect(cutNames).toEqual([]);
+
     for (const view of ["Board", "List"]) {
       await page.getByRole("button", { name: view }).click();
       await expectNoSidewaysScroll(page);

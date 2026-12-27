@@ -6,7 +6,7 @@ function StageSummary({ counts, selected, onSelect }) {
 
   return (
     <div>
-      <div role="group" aria-label="Filter by stage" className="grid grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))] gap-1.5 md:gap-3">
+      <div role="group" aria-label="Filter by stage" className="grid grid-cols-[repeat(auto-fit,minmax(4rem,1fr))] gap-1.5 md:gap-3">
         {counts.map(({ name, value }) => (
           <button
             key={name}
@@ -14,13 +14,13 @@ function StageSummary({ counts, selected, onSelect }) {
             data-stage={stageKey(name)}
             aria-pressed={selected === name}
             onClick={() => onSelect(selected === name ? "" : name)}
-            className="group min-w-0 rounded-xl px-2 py-3 text-left transition-colors hover:bg-night-soft aria-pressed:bg-white aria-pressed:text-ink md:px-4"
+            className="group min-w-0 rounded-xl px-1.5 py-3 text-left transition-colors hover:bg-night-soft aria-pressed:bg-white aria-pressed:text-ink md:px-4"
           >
-            <strong className="block text-3xl leading-none font-bold tabular-nums md:text-5xl">{value}</strong>{" "}
-            <span className="mt-2 flex items-center gap-1.5 text-sm md:text-base">
-              <span className="size-2.5 shrink-0 rounded-full bg-(--stage-solid)" aria-hidden="true" />
-              <span className="truncate">{name}</span>
-            </span>
+            <span className="flex items-center gap-2 md:gap-3">
+              <strong className="text-3xl leading-none font-bold tabular-nums md:text-5xl">{value}</strong>
+              <span className="size-2.5 shrink-0 rounded-full bg-(--stage-solid) md:size-3" aria-hidden="true" />
+            </span>{" "}
+            <span className="mt-2 block truncate text-[0.8125rem] md:text-base">{name}</span>
           </button>
         ))}
       </div>
