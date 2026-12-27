@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 
 /**
  * The browser's own modal dialog: it keeps the focus inside, closes with Escape and
@@ -8,7 +8,9 @@ function Dialog({ title, onDismiss, children }) {
   const ref = useRef(null);
   const titleId = useId();
 
-  useEffect(() => {
+  // A layout effect closes the dialog while it is still on the page. Later than that,
+  // the browser no longer returns the focus to the button that opened it.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
     return () => dialog.close();

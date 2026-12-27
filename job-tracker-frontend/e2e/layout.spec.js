@@ -17,16 +17,16 @@ async function expectAccessible(page) {
 // The demo account signs in once. Four quick logins would come close to the login limit.
 let session;
 test.beforeAll(async ({ browser }) => {
-  const page = await browser.newPage();
+  const page = await (await browser.newContext()).newPage();
   await logIn(page, demo);
   await expect(page.getByRole("article").first()).toBeVisible();
   session = await page.context().storageState();
-  await page.close();
+  await page.context().close();
 });
 
 for (const { name, ...viewport } of screens) {
   test(`${name}: every view fits and passes the accessibility rules`, async ({ browser }, info) => {
-    const visitor = await browser.newPage({ viewport });
+    const visitor = await (await browser.newContext({ viewport })).newPage();
     const picture = (page, view) => page.screenshot({ path: info.outputPath(`${view}.png`), fullPage: true });
 
     await visitor.goto("/");
@@ -34,9 +34,9 @@ for (const { name, ...viewport } of screens) {
     await expectNoSidewaysScroll(visitor);
     await expectAccessible(visitor);
     await picture(visitor, "login");
-    await visitor.close();
+    await visitor.context().close();
 
-    const page = await browser.newPage({ viewport, storageState: session });
+    const page = await (await browser.newContext({ viewport, storageState: session })).newPage();
     await page.goto("/dashboard");
     await expect(page.getByRole("article")).toHaveCount(7);
     // A phone starts on the list, a wider screen on the board.
@@ -60,6 +60,6 @@ for (const { name, ...viewport } of screens) {
     await expectNoSidewaysScroll(page);
     await expectAccessible(page);
     await page.screenshot({ path: info.outputPath("form.png") });
-    await page.close();
+    await page.context().close();
   });
 }

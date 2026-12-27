@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { addApplication, api, card, column, logIn, newAccount, register, token } from "./helpers";
+import { addApplication, api, card, column, logIn, newAccount, registerOnPage, signUp, token } from "./helpers";
 
 test("one application from the first entry to deletion", async ({ page }) => {
   const account = newAccount("Alice");
-  await register(page, account);
+  await registerOnPage(page, account);
   await expect(page.getByText("Add the first job you applied for")).toBeVisible();
 
   await addApplication(page, {
@@ -51,7 +51,7 @@ test("one application from the first entry to deletion", async ({ page }) => {
 });
 
 test("a card can be dragged with the mouse and moved with the keyboard", async ({ page }) => {
-  await register(page, newAccount("Drag"));
+  await signUp(page, newAccount("Drag"));
   await addApplication(page, { company: "Oak Studio", position: "React developer" });
 
   const from = await card(page, "Oak Studio, React developer").getByRole("heading").boundingBox();
@@ -77,7 +77,7 @@ test("a card can be dragged with the mouse and moved with the keyboard", async (
 });
 
 test("search, stage filter, sort, both layouts and charts", async ({ page }) => {
-  await register(page, newAccount("Filter"));
+  await signUp(page, newAccount("Filter"));
   await addApplication(page, { company: "Zinc", position: "Designer" });
   await addApplication(page, { company: "Atlas", position: "Developer" });
   await addApplication(page, { company: "Oak", position: "Developer", stage: "Offer" });
@@ -110,12 +110,12 @@ test("search, stage filter, sort, both layouts and charts", async ({ page }) => 
 
 test("one account never reaches another account's applications", async ({ browser, request }) => {
   const [alicePage, bobPage] = await Promise.all([browser.newPage(), browser.newPage()]);
-  await register(alicePage, newAccount("Alice"));
+  await signUp(alicePage, newAccount("Alice"));
   await addApplication(alicePage, { company: "Private Company", position: "Secret position", notes: "Private notes" });
   const alice = { Authorization: `Bearer ${await token(alicePage)}`, Accept: "application/json" };
   const [saved] = await (await request.get(`${api}/jobs`, { headers: alice })).json();
 
-  await register(bobPage, newAccount("Bob"));
+  await signUp(bobPage, newAccount("Bob"));
   await expect(bobPage.getByText("Add the first job you applied for")).toBeVisible();
   await expect(bobPage.getByText("Private Company")).toHaveCount(0);
 
@@ -134,7 +134,7 @@ test("one account never reaches another account's applications", async ({ browse
 
 test("logging out ends every session of the account", async ({ browser, page, request }) => {
   const account = newAccount("Carol");
-  await register(page, account);
+  await signUp(page, account);
   const other = await (await browser.newContext()).newPage();
   await logIn(other, account);
   await expect(other.getByRole("heading", { name: "Applications", exact: true })).toBeVisible();

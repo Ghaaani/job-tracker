@@ -57,7 +57,7 @@ function JobForm({ job, statuses, onSave, onClose }) {
     <Dialog title={job ? "Edit application" : "Add application"} onDismiss={dismiss}>
       <form ref={formRef} onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
         <Field label="Company" error={errors.company_name}>
-          {(control) => <input {...control} {...field("company_name")} maxLength={255} autoComplete="off" autoFocus />}
+          {(control) => <input {...control} {...field("company_name")} maxLength={255} autoComplete="off" />}
         </Field>
         <Field label="Position" error={errors.position}>
           {(control) => <input {...control} {...field("position")} maxLength={255} autoComplete="off" />}

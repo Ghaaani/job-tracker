@@ -9,7 +9,20 @@ export function newAccount(name) {
   return { name, email: `${name.toLowerCase()}-${Date.now()}-${number}@example.com`, password: "a-long-password" };
 }
 
-export async function register(page, account) {
+/** Creates the account directly in the API, then logs in on the page. */
+export async function signUp(page, account) {
+  number += 1;
+  const response = await page.request.post(`${api}/register`, {
+    data: account,
+    // A new address each time, because one address may register only ten times a minute.
+    headers: { "X-Forwarded-For": `203.0.113.${number}` },
+  });
+  expect(response.status()).toBe(201);
+  await logIn(page, account);
+  await expect(page.getByRole("heading", { name: "Applications", exact: true })).toBeVisible();
+}
+
+export async function registerOnPage(page, account) {
   await page.goto("/");
   await page.getByRole("button", { name: "Register" }).click();
   await page.getByLabel("Name").fill(account.name);

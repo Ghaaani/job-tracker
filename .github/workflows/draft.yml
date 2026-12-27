@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -32,6 +34,29 @@ jobs:
           npx playwright install --with-deps chromium > /dev/null 2>&1
           npm run test:e2e
           mkdir /tmp/pictures
+          git worktree add -q /tmp/old 369e65b
+          (cd /tmp/old/job-tracker-frontend && npm ci >/dev/null 2>&1 && VITE_API_URL=http://127.0.0.1:8123/api npm run build >/dev/null 2>&1 && (npm run preview -- --host 127.0.0.1 --port 4174 >/dev/null 2>&1 &))
+          (cd ../job-tracker-backend && DB_DATABASE=$PWD/database/e2e.sqlite php artisan serve --no-reload --port=8123 >/dev/null 2>&1 &)
+          sleep 6
+          cat > before.mjs <<'JS'
+          import { chromium } from "@playwright/test";
+          const b = await chromium.launch();
+          for (const [n, width, height] of [["phone", 390, 844], ["computer", 1440, 900]]) {
+            const p = await (await b.newContext({ viewport: { width, height }, locale: "en-GB" })).newPage();
+            await p.goto("http://127.0.0.1:4174/");
+            await p.waitForTimeout(500);
+            await p.screenshot({ path: `/tmp/pictures/before-${n}-login.png` });
+            await p.getByPlaceholder("Email").fill("demo@example.com");
+            await p.getByPlaceholder("Password").fill("demo-password");
+            await p.getByRole("button", { name: "Login" }).click();
+            await p.getByText("Oak Studio").waitFor();
+            await p.waitForTimeout(4000);
+            await p.screenshot({ path: `/tmp/pictures/before-${n}.png` });
+            await p.screenshot({ path: `/tmp/pictures/before-${n}-full.png`, fullPage: true });
+          }
+          await b.close();
+          JS
+          node before.mjs; rm before.mjs
           for f in $(find test-results -name '*.png'); do cp "$f" "/tmp/pictures/$(basename $(dirname $f))-$(basename $f)"; done
           cd /tmp/pictures && git init -q -b draft-pictures && git add -A
           git -c user.name="${{ github.actor }}" -c user.email="124778837+Ghaaani@users.noreply.github.com" commit -qm "Draft pictures"

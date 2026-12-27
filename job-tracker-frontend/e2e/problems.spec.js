@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addApplication, api, card, column, demo, logIn, newAccount, register } from "./helpers";
+import { addApplication, api, card, column, demo, logIn, newAccount, signUp } from "./helpers";
 
 test("the login page tells a wrong password from a stopped server", async ({ page }) => {
   await page.goto("/");
@@ -29,7 +29,7 @@ test("registration shows the server's reason beside the field", async ({ page })
 });
 
 test("a failed load says so and can be tried again", async ({ page }) => {
-  await register(page, newAccount("Retry"));
+  await signUp(page, newAccount("Retry"));
   await addApplication(page, { company: "Oak Studio", position: "React developer" });
 
   await page.route(`${api}/jobs`, (route) => route.abort());
@@ -44,7 +44,7 @@ test("a failed load says so and can be tried again", async ({ page }) => {
 });
 
 test("a move that can't be saved is put back", async ({ page }) => {
-  await register(page, newAccount("Undo"));
+  await signUp(page, newAccount("Undo"));
   await addApplication(page, { company: "Oak Studio", position: "React developer" });
 
   await page.route(`${api}/jobs/*`, (route) => route.abort());
@@ -54,7 +54,7 @@ test("a move that can't be saved is put back", async ({ page }) => {
 });
 
 test("a failed save keeps the form, and a double click saves once", async ({ page }) => {
-  await register(page, newAccount("Twice"));
+  await signUp(page, newAccount("Twice"));
   await page.getByRole("button", { name: "Add application" }).click();
   const dialog = page.getByRole("dialog");
   const save = dialog.getByRole("button", { name: "Add application" });
@@ -80,7 +80,7 @@ test("a failed save keeps the form, and a double click saves once", async ({ pag
 });
 
 test("closing a changed form asks first", async ({ page }) => {
-  await register(page, newAccount("Unsaved"));
+  await signUp(page, newAccount("Unsaved"));
   await page.getByRole("button", { name: "Add application" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Company").fill("Oak Studio");
