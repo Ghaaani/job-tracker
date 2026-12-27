@@ -3,7 +3,7 @@ on:
   push:
     branches: ['improve/stabilize-tracker']
 permissions:
-  contents: read
+  contents: write
 jobs:
   draft:
     runs-on: ubuntu-latest
@@ -23,28 +23,17 @@ jobs:
         shell: bash
         run: |
           set +e
-          mkdir -p out
           cd job-tracker-backend
           cp .env.example .env
-          composer install --prefer-dist --no-interaction --no-progress > ../out/composer.txt 2>&1
+          composer install --prefer-dist --no-interaction --no-progress > /dev/null 2>&1
           php artisan key:generate
-          vendor/bin/pint > ../out/pint.txt 2>&1
-          git diff -- . ':!composer.lock' > ../out/pint.patch
-          php artisan route:list --path=api > ../out/routes.txt 2>&1
-          php artisan test > ../out/phpunit.txt 2>&1
-          php artisan optimize > ../out/optimize.txt 2>&1; php artisan optimize:clear > /dev/null
-          cp vendor/laravel/framework/src/Illuminate/Auth/SessionGuard.php ../out/ 2>/dev/null
           cd ../job-tracker-frontend
-          npm ci > ../out/npm.txt 2>&1
-          npm run lint > ../out/lint.txt 2>&1
-          npm test > ../out/unit.txt 2>&1
-          npm run build > ../out/build.txt 2>&1
-          npx playwright install --with-deps chromium > ../out/pw.txt 2>&1
-          npm run test:e2e > ../out/e2e.txt 2>&1
-          cp -r test-results ../out/results
+          npm ci > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          npm run test:e2e
+          mkdir /tmp/pictures
+          for f in $(find test-results -name '*.png'); do cp "$f" "/tmp/pictures/$(basename $(dirname $f))-$(basename $f)"; done
+          cd /tmp/pictures && git init -q -b draft-pictures && git add -A
+          git -c user.name="${{ github.actor }}" -c user.email="124778837+Ghaaani@users.noreply.github.com" commit -qm "Draft pictures"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" draft-pictures
           exit 0
-      - uses: actions/upload-artifact@v4
-        with:
-          name: draft
-          path: out
-          retention-days: 1
