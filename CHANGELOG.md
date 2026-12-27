@@ -21,7 +21,7 @@ Tested locally and in GitHub Actions. Not deployed yet.
 - A stopped server was reported as a wrong password.
 - A double click could save an application twice.
 - Moving a card could overwrite notes edited on another device.
-- Updates accepted dates such as "tomorrow".
+- An update could store a date in the format it was typed in, such as "01/12/2026". Only calendar days as `YYYY-MM-DD` are accepted now.
 
 **Changed**
 

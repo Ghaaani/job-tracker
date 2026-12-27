@@ -12,7 +12,7 @@ function Board({ jobs, statuses, movingIds, onMove, ...actions }) {
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
-      <div className="-mx-4 overflow-x-auto px-4 pb-3 md:-mx-8 md:px-8">
+      <div className="relative -mx-4 overflow-x-auto px-4 pb-3 md:-mx-8 md:px-8">
         <div className="grid grid-flow-col auto-cols-[minmax(17rem,1fr)] items-start gap-4">
           {statuses.map((status) => {
             const cards = jobs.filter((job) => job.status === status);

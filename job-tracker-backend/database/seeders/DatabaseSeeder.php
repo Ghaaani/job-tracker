@@ -35,14 +35,17 @@ class DatabaseSeeder extends Seeder
             ['Indigo Lab', 'Laravel developer', 'Offer', 27, 'Reply by the end of the month. Check the start date.', '/indigo-lab'],
             ['Coast & Pine', 'WordPress developer', 'Rejected', 33, 'Feedback: more testing experience.', null],
         ] as [$company, $position, $status, $daysAgo, $notes, $path]) {
-            $user->jobApplications()->create([
+            $day = today()->subDays($daysAgo);
+            $job = $user->jobApplications()->make([
                 'company_name' => $company,
                 'position' => $position,
                 'status' => $status,
-                'date_applied' => today()->subDays($daysAgo)->toDateString(),
+                'date_applied' => $day->toDateString(),
                 'notes' => $notes,
                 'application_link' => $path ? 'https://example.org/jobs'.$path : null,
             ]);
+            // As if each one had been added on the day it was sent, so sorting has something to show.
+            $job->forceFill(['created_at' => $day->setTime(9, 0)])->save();
         }
     }
 }

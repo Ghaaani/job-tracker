@@ -11,6 +11,13 @@ const colors = {
 
 const cells = (data) => data.map(({ name }) => <Cell key={name} fill={colors[stageKey(name)]} />);
 
+// The chart library would print each label in its slice's color, which is too pale to read.
+const sliceLabel = ({ x, y, textAnchor, name, value }) => (
+  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" fill="#1a2338">
+    {`${name}: ${value}`}
+  </text>
+);
+
 function Chart({ title, children }) {
   return (
     <figure className="min-w-0">
@@ -32,8 +39,7 @@ function Analytics({ counts }) {
     <div className="grid gap-8 px-5 pb-6 md:grid-cols-2">
       <Chart title="Share of each stage">
         <PieChart>
-          <Pie data={used} dataKey="value" nameKey="name" outerRadius="62%" isAnimationActive={false}
-            label={({ name, value }) => `${name}: ${value}`}>
+          <Pie data={used} dataKey="value" nameKey="name" outerRadius="62%" isAnimationActive={false} label={sliceLabel}>
             {cells(used)}
           </Pie>
           <Tooltip />

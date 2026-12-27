@@ -22,7 +22,7 @@ function JobCard({ job, statuses, moving, onMove, onEdit, onDelete, wide }) {
             href={job.application_link}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 inline-flex min-h-9 items-center font-semibold text-action underline underline-offset-4"
+            className="flex min-h-9 w-fit items-center font-semibold text-action underline underline-offset-4"
           >
             Open application<span className="sr-only"> for {name} in a new tab</span>
             <span aria-hidden="true">&nbsp;↗</span>
