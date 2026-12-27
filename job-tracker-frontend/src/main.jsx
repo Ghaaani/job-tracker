@@ -1,25 +1,22 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
-import "./index.css";
 import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
+import App from "./App";
+import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       <Toaster
-        position="top-right"
+        position="bottom-center"
         toastOptions={{
-          duration: 3000,
-          style: {
-            background: "#1e293b",
-            color: "#fff",
-            borderRadius: "12px",
-          },
+          duration: 3500,
+          style: { background: "#131c31", color: "#fff", borderRadius: "10px" },
+          error: { duration: 6000 },
         }}
       />
       <App />
     </BrowserRouter>
-  </React.StrictMode>
+  </React.StrictMode>,
 );
